@@ -19,14 +19,6 @@ export {
 
 module IntelURLWildcard;
 
-export {
-	## Match against the raw URI as seen on the wire.
-	option match_original_uri = T;
-
-	## Also match against the percent-decoded URI.
-	option match_unescaped_uri = F;
-}
-
 # Indicator text (as stored by Intel, i.e. lowercased) -> compiled pattern.
 global compiled: table[string] of pattern;
 
@@ -45,26 +37,20 @@ hook Intel::indicator_removed(indicator: string, indicator_type: Intel::Type)
 		delete compiled[indicator];
 	}
 
-function check(c: connection, uri: string)
-	{
-	for ( ind, pat in compiled )
-		{
-		# == on a pattern is a whole-string match.
-		if ( uri == pat )
-			Intel::seen([$indicator=ind, $indicator_type=Intel::URL_WILDCARD,
-			             $where=HTTP::IN_URL, $conn=c]);
-		}
-	}
-
 event http_request(c: connection, method: string, original_URI: string,
                    unescaped_URI: string, version: string)
 	{
 	if ( |compiled| == 0 )
 		return;
 
-	if ( match_original_uri )
-		check(c, original_URI);
+	# Test both the raw URI and the percent-decoded URI, but report each
+	# indicator at most once per request. == on a pattern is a whole-string match.
+	local test_decoded = ( unescaped_URI != original_URI );
 
-	if ( match_unescaped_uri && unescaped_URI != original_URI )
-		check(c, unescaped_URI);
+	for ( ind, pat in compiled )
+		{
+		if ( original_URI == pat || ( test_decoded && unescaped_URI == pat ) )
+			Intel::seen([$indicator=ind, $indicator_type=Intel::URL_WILDCARD,
+			             $where=HTTP::IN_URL, $conn=c]);
+		}
 	}

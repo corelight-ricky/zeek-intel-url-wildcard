@@ -27,9 +27,8 @@ in `seen.indicator`.
   `/api/v1/users?id=3`; `/api` alone does not.
 - Matching is **case-insensitive**. Intel lowercases indicators, so avoid uppercase
   regex escapes (`\S \D \W \B` turn into their opposites); use classes like `[^ ]`.
-- By default only the raw URI on the wire is tested. Set
-  `redef IntelURLWildcard::match_unescaped_uri = T;` to also test the
-  percent-decoded URI (`/mal%2Dware` -> `/mal-ware`).
+- Both the raw URI and the percent-decoded URI are tested (`/mal%2Dware` and `/mal-ware`), so
+  encoding tricks don't dodge a pattern. An indicator is reported at most once per request.
 - Syntax is Zeek's regex flavor (`.` `*` `+` `?` `[...]` `(...|...)`), not full PCRE.
 - A malformed regex logs a `Reporter::ERROR` and is ignored; Zeek keeps running.
 
