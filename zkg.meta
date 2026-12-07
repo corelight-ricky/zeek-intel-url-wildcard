@@ -1,0 +1,6 @@
+[package]
+description = Wildcard/regex matching for HTTP URI paths in the Zeek Intel framework
+script_dir = scripts/
+tags = http, intel, url, uri, path, wildcard, regex
+depends =
+    zeek >=6.0.0

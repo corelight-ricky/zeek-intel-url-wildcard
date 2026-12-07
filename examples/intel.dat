@@ -1,0 +1,3 @@
+#fields	indicator	indicator_type	meta.source	meta.do_notice
+wild:any-aspx	Intel::URL_WILDCARD	wildcard-demo	T
+wild:sharepoint-layouts	Intel::URL_WILDCARD	wildcard-demo	T
