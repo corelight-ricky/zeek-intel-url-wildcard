@@ -1,3 +1,5 @@
 #fields	indicator	indicator_type	meta.source	meta.do_notice
-wild:any-aspx	Intel::URL_WILDCARD	wildcard-demo	T
-wild:sharepoint-layouts	Intel::URL_WILDCARD	wildcard-demo	T
+/.*\.aspx(\?.*)?	Intel::URL_WILDCARD	sharepoint-honeypot	T
+/api/.*	Intel::URL_WILDCARD	sharepoint-honeypot	T
+/_layouts/.*	Intel::URL_WILDCARD	sharepoint-honeypot	T
+/admin[0-9]*/login	Intel::URL_WILDCARD	sharepoint-honeypot	T
