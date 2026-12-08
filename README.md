@@ -37,26 +37,11 @@ the Corelight SmartPCAP `intel` lever can trigger on). The indicator text, inclu
 - Syntax is Zeek's regex flavor (`.` `*` `+` `?` `[...]` `(...|...)`), not full PCRE.
 - A malformed regex logs a `Reporter::ERROR` and is ignored; Zeek keeps running.
 
-## Corelight sensors
-
-A sensor loads uploaded intel into shared memory with its own loader, so Zeek's
-usual `Intel::indicator_inserted` hook never fires there. On a sensor the package
-reads the uploaded file itself: `Intel::path_prefix` (`/etc/corelight/intel_files`)
-plus `sensor_intel_file` (`default.dat`), on worker nodes only. It re-reads the file
-when it changes, so a new upload replaces the pattern list without a restart.
-Matches still go through `Intel::seen()`, where the sensor's own lookup finds the
-indicator, so `intel.log`, `do_notice` and the SmartPCAP `intel` lever work.
-
-Both settings are `&redef`. Outside a sensor `Intel::path_prefix` is empty, so the
-file reader stays off and the hook path is used.
-
 ## Limits
 
 - HTTP only (`http_request`). Encrypted traffic must be decrypted upstream.
 - Every request is tested against every wildcard indicator: fine for dozens, not thousands.
 - Behind a proxy or WAF the sensor sees the proxy's address, not the client's.
-- Testing offline pcaps: the intel file loads asynchronously, so use `Intel::insert`
-  in `zeek_init` (with `suspend_processing()`) as `zeek-intel-path`'s tests do.
 
 **Status:** tested on a Corelight Software Sensor (Zeek 8.0): the uploaded intel file
 passes validation, wildcard rows produce `intel.log` hits, and the SmartPCAP `intel`
