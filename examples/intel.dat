@@ -1,5 +1,5 @@
 #fields	indicator	indicator_type	meta.source	meta.do_notice
-/.*\.aspx(\?.*)?	Intel::URL_WILDCARD	sharepoint-honeypot	T
-/api/.*	Intel::URL_WILDCARD	sharepoint-honeypot	T
-/_layouts/.*	Intel::URL_WILDCARD	sharepoint-honeypot	T
-/admin[0-9]*/login	Intel::URL_WILDCARD	sharepoint-honeypot	T
+regex:/.*\.aspx(\?.*)?	Intel::URL	sharepoint-honeypot	T
+regex:/api/.*	Intel::URL	sharepoint-honeypot	T
+regex:/_layouts/.*	Intel::URL	sharepoint-honeypot	T
+regex:/admin[0-9]*/login	Intel::URL	sharepoint-honeypot	T
