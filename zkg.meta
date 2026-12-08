@@ -1,5 +1,5 @@
 [package]
-description = Wildcard/regex matching for HTTP URI paths in the Zeek Intel framework
+description = Regex matching for HTTP URI paths: Intel::URL indicators prefixed with regex:
 script_dir = scripts/
 tags = http, intel, url, uri, path, wildcard, regex
 depends =

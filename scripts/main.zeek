@@ -1,23 +1,16 @@
 ##! Wildcard (regex) matching for HTTP URI paths in the Intel framework.
 ##!
-##! Put regular expressions straight into your intel file, e.g.  /.*\.aspx(\?.*)?
-##! or  /api/.*  Each one is compiled as a Zeek pattern when it is inserted.
-##! When an HTTP request URI matches one, the hit is reported through
-##! Intel::seen(), so it lands in intel.log, honours do_notice, and fires
-##! Intel::match (for example the SmartPCAP "intel" lever).
+##! An Intel::URL indicator that starts with "regex:" is treated as a regular
+##! expression, for example  regex:/.*\.aspx(\?.*)?  or  regex:/api/.*
+##! Each one is compiled as a Zeek pattern. When an HTTP request URI matches,
+##! the hit is reported through Intel::seen(), so it lands in intel.log,
+##! honours do_notice, and fires Intel::match (for example the SmartPCAP
+##! "intel" lever).
 ##!
-##! Two ways to write a wildcard indicator:
-##!
-##!   regex:<pattern>  with indicator_type Intel::URL
-##!       Works everywhere, including Corelight sensors. The sensor validates
-##!       an uploaded intel file in a separate Zeek that does not load customer
-##!       bundles, so it rejects types that a package defines. Intel::URL is a
-##!       built-in type, so the file passes. A "regex:" row can never equal a
-##!       real URL, so normal URL matching ignores it.
-##!
-##!   <pattern>  with indicator_type Intel::URL_WILDCARD
-##!       Cleaner, but only for Zeek where this package is loaded when the
-##!       file is read (the sensor upload check is not).
+##! No new indicator type is needed. Intel::URL is built in, so the file passes
+##! a Corelight sensor's upload validation, which runs in a separate Zeek that
+##! does not load customer bundles and would reject a type a package defines.
+##! A "regex:" row can never equal a real URL, so normal URL matching ignores it.
 ##!
 ##! Where the patterns come from:
 ##!
@@ -36,12 +29,6 @@
 @load base/frameworks/intel
 @load base/protocols/http
 @load policy/frameworks/intel/seen/where-locations
-
-module Intel;
-
-export {
-	redef enum Intel::Type += { URL_WILDCARD };
-}
 
 module IntelURLWildcard;
 
@@ -71,9 +58,14 @@ global check_file: event();
 
 const read_file_here = ! Cluster::is_enabled() || Cluster::local_node_type() == Cluster::WORKER;
 
-function add_pattern(indicator: string, regex: string)
+function is_wildcard(indicator_type: Intel::Type, indicator: string): bool
 	{
-	compiled[indicator] = string_to_pattern(fmt("(?i:%s)", regex), F);
+	return indicator_type == Intel::URL && starts_with(indicator, prefix);
+	}
+
+function to_pattern(indicator: string): pattern
+	{
+	return string_to_pattern(fmt("(?i:%s)", indicator[|prefix|:]), F);
 	}
 
 # The Intel framework lowercases indicators, so matching is case-insensitive
@@ -81,16 +73,13 @@ function add_pattern(indicator: string, regex: string)
 # Use character classes such as [^ ] instead of \S.
 hook Intel::indicator_inserted(indicator: string, indicator_type: Intel::Type)
 	{
-	if ( indicator_type == Intel::URL_WILDCARD )
-		add_pattern(indicator, indicator);
-	else if ( indicator_type == Intel::URL && starts_with(indicator, prefix) )
-		add_pattern(indicator, indicator[|prefix|:]);
+	if ( is_wildcard(indicator_type, indicator) )
+		compiled[indicator] = to_pattern(indicator);
 	}
 
 hook Intel::indicator_removed(indicator: string, indicator_type: Intel::Type)
 	{
-	if ( indicator in compiled
-	     && ( indicator_type == Intel::URL_WILDCARD || indicator_type == Intel::URL ) )
+	if ( is_wildcard(indicator_type, indicator) && indicator in compiled )
 		delete compiled[indicator];
 	}
 
@@ -98,10 +87,8 @@ event IntelURLWildcard::row(description: Input::EventDescription, tpe: Input::Ev
 	{
 	local ind = to_lower(item$indicator);
 
-	if ( item$indicator_type == Intel::URL_WILDCARD )
-		pending_file[ind] = string_to_pattern(fmt("(?i:%s)", ind), F);
-	else if ( item$indicator_type == Intel::URL && starts_with(ind, prefix) )
-		pending_file[ind] = string_to_pattern(fmt("(?i:%s)", ind[|prefix|:]), F);
+	if ( is_wildcard(item$indicator_type, ind) )
+		pending_file[ind] = to_pattern(ind);
 	}
 
 event Input::end_of_data(name: string, source: string)
@@ -145,7 +132,7 @@ event zeek_init()
 function report(c: connection, ind: string)
 	{
 	Intel::seen([$indicator=ind,
-	             $indicator_type=starts_with(ind, prefix) ? Intel::URL : Intel::URL_WILDCARD,
+	             $indicator_type=Intel::URL,
 	             $where=HTTP::IN_URL,
 	             $conn=c]);
 	}
